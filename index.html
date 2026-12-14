@@ -63,15 +63,10 @@
         </form>
       </section>
 
-      <!-- 2c. CreateUser: Schritt 2 - Erstellungs-Link teilen / öffnen -->
+      <!-- 2c. CreateUser: Link -->
       <section class="panel panel-create" id="createLinkPanel" hidden>
         <div class="gate-form">
-          <div class="gate-head">
-            <p class="gate-kicker">NEUER ZUGANG · LINK BEREIT</p>
-            <h2 class="gate-title">Erstellungs-Link</h2>
-            <p class="gate-sub">Kopiere diesen Link und füge ihn in die Suchleiste ein — oder öffne ihn direkt, um fortzufahren.</p>
-          </div>
-          <label class="field-label" for="createShareLinkInput">Dein persönlicher Link</label>
+          <label class="field-label" for="createShareLinkInput">Link</label>
           <input class="id-input" id="createShareLinkInput" type="text" readonly />
           <div class="gate-btn-row">
             <button class="btn" id="copyCreateLinkBtn" type="button">Link kopieren</button>
@@ -81,27 +76,19 @@
         </div>
       </section>
 
-      <!-- 2d. CreateUser: Schritt 3 - Vollständige Daten via Link -->
+      <!-- 2d. CreateUser: Daten via Link -->
       <section class="panel panel-create" id="createDetailsPanel" hidden>
         <div class="safe-command-bar" id="safeCommandBar" hidden>
-          <label class="safe-command-label" for="safeCommandInput">Befehl</label>
           <input
             class="safe-command-input"
             id="safeCommandInput"
             type="text"
-            placeholder="Befehl eingeben..."
             autocomplete="off"
             spellcheck="false"
           />
-          <span class="safe-badge" id="safeActiveBadge" hidden>Safe aktiv</span>
         </div>
 
         <form class="gate-form" id="createDetailsForm" autocomplete="off" novalidate>
-          <div class="gate-head">
-            <p class="gate-kicker">NEUER ZUGANG · SCHRITT 2</p>
-            <h2 class="gate-title">Profil vervollständigen</h2>
-          </div>
-
           <div class="gate-field">
             <span class="field-label">Vorname</span>
             <div class="prefilled-name-box" id="createDisplayFirstName">—</div>
@@ -110,11 +97,11 @@
           <div class="gate-grid-2">
             <div class="gate-field">
               <label class="field-label" for="createLastNameInput">Nachname *</label>
-              <input class="gate-input" id="createLastNameInput" type="text" placeholder="Nachname" maxlength="80" required />
+              <input class="gate-input" id="createLastNameInput" type="text" maxlength="80" required />
             </div>
 
             <div class="gate-field">
-              <label class="field-label" for="createBirthDateInput">Geburtsdatum (bis 2020) *</label>
+              <label class="field-label" for="createBirthDateInput">Geburtsdatum *</label>
               <input class="gate-input" id="createBirthDateInput" type="date" max="2020-12-31" required />
             </div>
           </div>
@@ -143,7 +130,7 @@
             <div class="gate-field">
               <label class="field-label" for="createGenderSelect">Geschlecht *</label>
               <select class="gate-input" id="createGenderSelect" required>
-                <option value="">Bitte wählen...</option>
+                <option value="">Auswählen</option>
                 <option value="Männlich">Männlich</option>
                 <option value="Weiblich">Weiblich</option>
                 <option value="Divers">Divers</option>
@@ -152,9 +139,9 @@
             </div>
 
             <div class="gate-field">
-              <label class="field-label" for="createFocusSelect">Bereich / Schwerpunkt *</label>
+              <label class="field-label" for="createFocusSelect">Bereich *</label>
               <select class="gate-input" id="createFocusSelect" required>
-                <option value="">Bitte wählen...</option>
+                <option value="">Auswählen</option>
                 <option value="Entwicklung & Bots">Entwicklung &amp; Bots</option>
                 <option value="Design & Konzepte">Design &amp; Konzepte</option>
                 <option value="Testen & Feedback">Testen &amp; Feedback</option>
@@ -164,13 +151,13 @@
           </div>
 
           <div class="gate-field">
-            <label class="field-label" for="createContactInput">E-Mail oder Kontakt (optional)</label>
-            <input class="gate-input" id="createContactInput" type="text" placeholder="name@beispiel.de" maxlength="120" />
+            <label class="field-label" for="createContactInput">E-Mail oder Kontakt</label>
+            <input class="gate-input" id="createContactInput" type="text" maxlength="120" />
           </div>
 
           <div class="gate-field">
-            <label class="field-label" for="createNotesInput">Weitere Infos / Notiz (optional)</label>
-            <textarea class="gate-textarea" id="createNotesInput" rows="2" placeholder="Woran möchtest du arbeiten?" maxlength="500"></textarea>
+            <label class="field-label" for="createNotesInput">Notiz</label>
+            <textarea class="gate-textarea" id="createNotesInput" rows="2" maxlength="500"></textarea>
           </div>
 
           <button class="btn" type="submit">Weiter</button>
@@ -178,17 +165,14 @@
         </form>
       </section>
 
-      <!-- 2e. CreateUser: Schritt 4 - Mitarbeiter-ID anzeigen, kopieren & herunterladen -->
+      <!-- 2e. CreateUser: Mitarbeiter-ID -->
       <section class="panel panel-create" id="createResultPanel" hidden>
         <div class="gate-form">
           <div class="result-badge-row">
             <div class="check-circle" aria-hidden="true">
               <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
             </div>
-            <div>
-              <p class="gate-kicker">IN SUPABASE GESPEICHERT</p>
-              <h2 class="gate-title">Deine Mitarbeiter-ID</h2>
-            </div>
+            <h2 class="gate-title">Mitarbeiter-ID</h2>
           </div>
 
           <div class="staff-id-box" id="generatedStaffIdValue">—</div>

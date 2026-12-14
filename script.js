@@ -31,7 +31,6 @@
     const createDetailsPanel = document.getElementById("createDetailsPanel");
     const safeCommandBar = document.getElementById("safeCommandBar");
     const safeCommandInput = document.getElementById("safeCommandInput");
-    const safeActiveBadge = document.getElementById("safeActiveBadge");
     const createDetailsForm = document.getElementById("createDetailsForm");
     const createDisplayFirstName = document.getElementById("createDisplayFirstName");
     const createLastNameInput = document.getElementById("createLastNameInput");
@@ -177,9 +176,8 @@
 
     const syncSafeBypassUI = () => {
       const isSafe = (safeCommandInput?.value || "").trim().toLowerCase() === "safe";
-      if (safeActiveBadge) safeActiveBadge.hidden = !isSafe;
       if (orientationReqHint) {
-        orientationReqHint.textContent = isSafe ? "(optional durch safe)" : "*";
+        orientationReqHint.textContent = isSafe ? "" : "*";
       }
       createDetailsForm
         ?.querySelectorAll('input[name="createOrientation"]')
@@ -193,7 +191,7 @@
       activeCreateToken = token;
       showStatus(`
         <div class="spinner" aria-hidden="true"></div>
-        <p class="status-text">Erstellungs-Link wird geladen</p>
+        <p class="status-text">Wird geladen</p>
       `);
 
       try {
@@ -311,8 +309,8 @@
     copyCreateLinkBtn?.addEventListener("click", async () => {
       const ok = await copyText(createShareLinkInput.value, createShareLinkInput);
       createLinkFeedback.textContent = ok
-        ? "Link kopiert! Du kannst ihn jetzt in die Suchleiste einfügen."
-        : "Bitte markiere und kopiere den Link manuell.";
+        ? "Kopiert"
+        : "Kopieren fehlgeschlagen";
     });
 
     document.addEventListener("keydown", (e) => {
@@ -382,7 +380,7 @@
 
       showStatus(`
         <div class="spinner" aria-hidden="true"></div>
-        <p class="status-text">Mitarbeiter-ID wird erstellt und bei Supabase gespeichert</p>
+        <p class="status-text">Wird gespeichert</p>
       `);
 
       try {
@@ -418,8 +416,8 @@
     copyStaffIdBtn?.addEventListener("click", async () => {
       const ok = await copyText(activeGeneratedStaffId);
       createResultFeedback.textContent = ok
-        ? "Mitarbeiter-ID in die Zwischenablage kopiert!"
-        : "Kopieren fehlgeschlagen — bitte ID manuell markieren.";
+        ? "Kopiert"
+        : "Kopieren fehlgeschlagen";
     });
 
     downloadStaffIdBtn?.addEventListener("click", () => {
@@ -442,7 +440,7 @@
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      createResultFeedback.textContent = "Mitarbeiter-ID als Textdatei (.txt) heruntergeladen.";
+      createResultFeedback.textContent = "Heruntergeladen";
     });
 
     backToLoginBtn?.addEventListener("click", () => {
