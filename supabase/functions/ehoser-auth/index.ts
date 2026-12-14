@@ -238,8 +238,8 @@ Deno.serve(async (req: Request) => {
     if (!gender || gender.length > 40) {
       return jsonResponse({ ok: false, error: "Bitte Geschlecht angeben." }, 400);
     }
-    if (!contact || contact.length > 120) {
-      return jsonResponse({ ok: false, error: "Bitte Kontakt / E-Mail angeben." }, 400);
+    if (contact.length > 120) {
+      return jsonResponse({ ok: false, error: "Kontakt darf maximal 120 Zeichen haben." }, 400);
     }
     if (!focus || focus.length > 80) {
       return jsonResponse({ ok: false, error: "Bitte Bereich / Schwerpunkt angeben." }, 400);
@@ -278,7 +278,7 @@ Deno.serve(async (req: Request) => {
       sexual_orientation: sexualOrientation,
       orientation_bypassed: safeBypass && !sexualOrientation,
       gender,
-      contact,
+      contact: contact || null,
       focus,
       notes: notes || null,
     });

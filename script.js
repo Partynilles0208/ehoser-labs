@@ -375,8 +375,8 @@
         return;
       }
 
-      if (!gender || !focus || !contact) {
-        createDetailsError.textContent = "Bitte fülle Geschlecht, Bereich und Kontakt aus.";
+      if (!gender || !focus) {
+        createDetailsError.textContent = "Bitte fülle Geschlecht und Bereich aus.";
         return;
       }
 
