@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ehoser labs — Digitale Werkzeuge und Experimente</title>
+  <meta name="description" content="ehoser labs — Ein unabhängiges Labor für Software, Bots und neue Produktideen." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="gate-active">
+  <!-- Start-Gate (aus ehoser-secrets übernommen, angepasst auf ehoser labs) -->
+  <div class="secrets-gate-overlay" id="secretsGateOverlay">
+    <div class="top-bar" aria-hidden="true"></div>
+
+    <header class="page-header">
+      <div class="brand">
+        <svg viewBox="0 0 40 40" width="24" height="24" aria-hidden="true">
+          <polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="#0F172A"/>
+          <polygon points="20,10 29,15 29,25 20,30 11,25 11,15" fill="#06B6D4"/>
+          <circle cx="20" cy="20" r="3.5" fill="#FFFFFF"/>
+        </svg>
+        <span>ehoser labs</span>
+      </div>
+    </header>
+
+    <main class="stage">
+      <!-- 1. Zugang / Mitarbeiter-ID -->
+      <section class="panel" id="gatePanel">
+        <form class="gate-form" id="gateForm" autocomplete="off" novalidate>
+          <label class="field-label" for="staffIdInput">Mitarbeiter-ID eingeben</label>
+          <input
+            class="id-input"
+            id="staffIdInput"
+            type="text"
+            spellcheck="false"
+            autocomplete="off"
+            required
+            autofocus
+          />
+          <button class="btn" type="submit">Bestätigen</button>
+          <p class="gate-error" id="gateError" role="alert" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <!-- 2. Ladescreen / Verifizierung / Geheimnisse -->
+      <section class="panel" id="statusPanel" hidden>
+        <div class="status-view" id="statusView"></div>
+      </section>
+
+      <!-- 2b. CreateUser: Schritt 1 - Name eingeben -->
+      <section class="panel" id="createNamePanel" hidden>
+        <form class="gate-form" id="createNameForm" autocomplete="off" novalidate>
+          <div class="gate-head">
+            <p class="gate-kicker">NEUER ZUGANG · SCHRITT 1</p>
+            <h2 class="gate-title">Name eingeben</h2>
+          </div>
+          <label class="field-label" for="createFirstNameInput">Wie heißt du? (Vorname) *</label>
+          <input
+            class="gate-input"
+            id="createFirstNameInput"
+            type="text"
+            placeholder="z. B. Nils"
+            maxlength="60"
+            required
+          />
+          <button class="btn" type="submit">Weiter</button>
+          <p class="gate-error" id="createNameError" role="alert" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <!-- 2c. CreateUser: Schritt 2 - Erstellungs-Link teilen / öffnen -->
+      <section class="panel panel-create" id="createLinkPanel" hidden>
+        <div class="gate-form">
+          <div class="gate-head">
+            <p class="gate-kicker">NEUER ZUGANG · LINK BEREIT</p>
+            <h2 class="gate-title">Erstellungs-Link</h2>
+            <p class="gate-sub">Kopiere diesen Link und füge ihn in die Suchleiste ein — oder öffne ihn direkt, um fortzufahren.</p>
+          </div>
+          <label class="field-label" for="createShareLinkInput">Dein persönlicher Link</label>
+          <input class="id-input" id="createShareLinkInput" type="text" readonly />
+          <div class="gate-btn-row">
+            <button class="btn" id="copyCreateLinkBtn" type="button">Link kopieren</button>
+            <a class="btn btn-outline" id="openCreateLinkBtn" href="#">Link öffnen</a>
+          </div>
+          <p class="gate-feedback" id="createLinkFeedback" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <!-- 2d. CreateUser: Schritt 3 - Vollständige Daten via Link -->
+      <section class="panel panel-create" id="createDetailsPanel" hidden>
+        <div class="safe-command-bar" id="safeCommandBar" hidden>
+          <label class="safe-command-label" for="safeCommandInput">Befehl</label>
+          <input
+            class="safe-command-input"
+            id="safeCommandInput"
+            type="text"
+            placeholder="Befehl eingeben..."
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <span class="safe-badge" id="safeActiveBadge" hidden>Safe aktiv</span>
+        </div>
+
+        <form class="gate-form" id="createDetailsForm" autocomplete="off" novalidate>
+          <div class="gate-head">
+            <p class="gate-kicker">NEUER ZUGANG · SCHRITT 2</p>
+            <h2 class="gate-title">Profil vervollständigen</h2>
+          </div>
+
+          <div class="gate-field">
+            <span class="field-label">Vorname</span>
+            <div class="prefilled-name-box" id="createDisplayFirstName">—</div>
+          </div>
+
+          <div class="gate-grid-2">
+            <div class="gate-field">
+              <label class="field-label" for="createLastNameInput">Nachname *</label>
+              <input class="gate-input" id="createLastNameInput" type="text" placeholder="Nachname" maxlength="80" required />
+            </div>
+
+            <div class="gate-field">
+              <label class="field-label" for="createBirthDateInput">Geburtsdatum (bis 2020) *</label>
+              <input class="gate-input" id="createBirthDateInput" type="date" max="2020-12-31" required />
+            </div>
+          </div>
+
+          <fieldset class="gate-fieldset" id="createOrientationFieldset">
+            <legend class="field-label">
+              Sexuelle Orientierung <span id="orientationReqHint">*</span>
+            </legend>
+            <div class="pill-choice-grid">
+              <label class="pill-choice">
+                <input type="radio" name="createOrientation" value="aro" required />
+                <span>aro</span>
+              </label>
+              <label class="pill-choice">
+                <input type="radio" name="createOrientation" value="bis" required />
+                <span>bis</span>
+              </label>
+              <label class="pill-choice">
+                <input type="radio" name="createOrientation" value="homo" required />
+                <span>homo</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="gate-grid-2">
+            <div class="gate-field">
+              <label class="field-label" for="createGenderSelect">Geschlecht *</label>
+              <select class="gate-input" id="createGenderSelect" required>
+                <option value="">Bitte wählen...</option>
+                <option value="Männlich">Männlich</option>
+                <option value="Weiblich">Weiblich</option>
+                <option value="Divers">Divers</option>
+                <option value="Keine Angabe">Keine Angabe</option>
+              </select>
+            </div>
+
+            <div class="gate-field">
+              <label class="field-label" for="createFocusSelect">Bereich / Schwerpunkt *</label>
+              <select class="gate-input" id="createFocusSelect" required>
+                <option value="">Bitte wählen...</option>
+                <option value="Entwicklung & Bots">Entwicklung &amp; Bots</option>
+                <option value="Design & Konzepte">Design &amp; Konzepte</option>
+                <option value="Testen & Feedback">Testen &amp; Feedback</option>
+                <option value="Forschung & Experimente">Forschung &amp; Experimente</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="gate-field">
+            <label class="field-label" for="createContactInput">E-Mail oder Kontakt *</label>
+            <input class="gate-input" id="createContactInput" type="text" placeholder="name@beispiel.de" maxlength="120" required />
+          </div>
+
+          <div class="gate-field">
+            <label class="field-label" for="createNotesInput">Weitere Infos / Notiz (optional)</label>
+            <textarea class="gate-textarea" id="createNotesInput" rows="2" placeholder="Woran möchtest du arbeiten?" maxlength="500"></textarea>
+          </div>
+
+          <button class="btn" type="submit">Weiter</button>
+          <p class="gate-error" id="createDetailsError" role="alert" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <!-- 2e. CreateUser: Schritt 4 - Mitarbeiter-ID anzeigen, kopieren & herunterladen -->
+      <section class="panel panel-create" id="createResultPanel" hidden>
+        <div class="gate-form">
+          <div class="result-badge-row">
+            <div class="check-circle" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </div>
+            <div>
+              <p class="gate-kicker">IN SUPABASE GESPEICHERT</p>
+              <h2 class="gate-title">Deine Mitarbeiter-ID</h2>
+            </div>
+          </div>
+
+          <div class="staff-id-box" id="generatedStaffIdValue">—</div>
+
+          <div class="gate-btn-row">
+            <button class="btn" id="copyStaffIdBtn" type="button">Kopieren</button>
+            <button class="btn btn-outline" id="downloadStaffIdBtn" type="button">Herunterladen (.txt)</button>
+          </div>
+          <button class="btn btn-ghost" id="backToLoginBtn" type="button">Zurück zum Login</button>
+          <p class="gate-feedback" id="createResultFeedback" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <!-- 3. Dashboard-Laden -> Fehler beim Laden -->
+      <section class="dashboard-shell" id="dashboardPanel" hidden>
+        <div id="dashLoading">
+          <div class="dash-skeleton-head">
+            <div class="skel-bar" style="width:180px;height:18px;"></div>
+            <div class="skel-bar" style="width:90px;height:14px;"></div>
+          </div>
+          <div class="dash-skeleton-grid">
+            <div class="skel-bar" style="height:110px;"></div>
+            <div class="skel-bar" style="height:110px;"></div>
+            <div class="skel-bar" style="height:110px;"></div>
+          </div>
+        </div>
+
+        <div class="error-state" id="dashError" hidden>
+          <div class="error-icon" aria-hidden="true">!</div>
+          <p class="error-title">Fehler beim Laden</p>
+          <button class="btn" id="restartBtn" type="button">Neustarten</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="top-sheet-bar" aria-hidden="true">
+    <div class="bar-ink"></div>
+    <div class="bar-cyan"></div>
+  </div>
+
+  <header class="site-header">
+    <div class="container nav-wrap">
+      <a href="#top" class="brand" aria-label="ehoser labs Startseite">
+        <svg class="brand-mark" viewBox="0 0 40 40" width="32" height="32" aria-hidden="true">
+          <polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="#0F172A"/>
+          <polygon points="20,10 29,15 29,25 20,30 11,25 11,15" fill="#06B6D4"/>
+          <circle cx="20" cy="20" r="3.5" fill="#FFFFFF"/>
+        </svg>
+        <span class="brand-name">ehoser labs</span>
+      </a>
+
+      <nav class="nav-links" id="navLinks" aria-label="Hauptnavigation">
+        <a href="#module">Bereiche</a>
+        <a href="#labs-artikel">Labs Artikel</a>
+        <a href="#verifizierung">Verifizierung</a>
+        <a href="#zugang">Mitmachen</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="btn btn-sm btn-secondary account-pill" id="openSettingsBtn" type="button" title="Account &amp; Einstellungen">
+          <span class="status-dot" id="accountStatusDot"></span>
+          <span id="headerAccountLabel">Einstellungen</span>
+        </button>
+        <button class="btn btn-sm btn-primary" id="openJoinBtn" type="button">Beitreten</button>
+        <button class="icon-btn menu-btn" id="menuToggle" type="button" aria-label="Menü öffnen" aria-expanded="false">
+          ☰
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero (2 Spalten) -->
+    <section id="uebersicht" class="hero container">
+      <div class="hero-copy reveal">
+        <p class="hero-kicker">EHOSER LABS · EDITION 01</p>
+        <h1>
+          Neue Ideen.<br />
+          <span class="headline-muted">Ruhig und präzise gebaut.</span>
+        </h1>
+        <p class="lead">
+          Bei ehoser labs entstehen kleine, durchdachte Software-Projekte, Automatisierungen und Werkzeuge — abseits vom großen Trubel.
+        </p>
+        <div class="hero-cta">
+          <button class="btn btn-primary" id="heroJoinBtn" type="button">Beitreten</button>
+          <a href="#module" class="btn btn-secondary">Mehr erfahren</a>
+        </div>
+        <dl class="hero-stats">
+          <div>
+            <dt>Fokus</dt>
+            <dd>Tools &amp; Bots</dd>
+          </div>
+          <div>
+            <dt>Version</dt>
+            <dd class="mono">v4.2-EL</dd>
+          </div>
+          <div>
+            <dt>Status</dt>
+            <dd class="status-accent">Aktiv</dd>
+          </div>
+        </dl>
+      </div>
+
+      <!-- Minimalistisches System-Panel (Spezifikationstabelle) -->
+      <aside class="spec-panel reveal" aria-label="System-Spezifikation">
+        <div class="spec-head">
+          <span class="spec-title">SYSTEMSPEZIFIKATION</span>
+          <div class="spec-tabs" role="tablist" aria-label="Ansicht wählen">
+            <button class="spec-tab active" data-cmd="status" type="button" role="tab" aria-selected="true">Status</button>
+            <button class="spec-tab" data-cmd="projects" type="button" role="tab" aria-selected="false">Projekte</button>
+            <button class="spec-tab" data-cmd="updates" type="button" role="tab" aria-selected="false">Updates</button>
+          </div>
+        </div>
+        <table class="spec-table" id="specTable">
+          <tbody>
+            <tr>
+              <th>Werkstatt</th>
+              <td class="status-accent">Online</td>
+            </tr>
+            <tr>
+              <th>Schwerpunkt</th>
+              <td>Bots, Web-Tools &amp; Prototypen</td>
+            </tr>
+            <tr>
+              <th>Mitmachen</th>
+              <td>Offen für Neugierige</td>
+            </tr>
+            <tr>
+              <th>Stand</th>
+              <td class="mono">EL-01 · Laufend</td>
+            </tr>
+          </tbody>
+        </table>
+      </aside>
+    </section>
+
+    <!-- Bereiche ("Woran wir arbeiten") -->
+    <section id="module" class="section container">
+      <div class="section-head reveal">
+        <p class="eyebrow">BEREICHE</p>
+        <h2>Woran wir arbeiten</h2>
+        <p>Kleine, eigenständige Bausteine — Schritt für Schritt ausgebaut.</p>
+      </div>
+
+      <div class="cards-grid">
+        <article class="card reveal">
+          <span class="card-num">01</span>
+          <h3>Automatisierung &amp; Bots</h3>
+          <p>Nützliche Helfer und Schnittstellen, die wiederkehrende Abläufe leise im Hintergrund erledigen.</p>
+        </article>
+
+        <article class="card reveal">
+          <span class="card-num">02</span>
+          <h3>Digitale Prototypen</h3>
+          <p>Frische Ideen werden direkt als funktionierende Web- oder CLI-Werkzeuge ausprobiert.</p>
+        </article>
+
+        <article class="card reveal">
+          <span class="card-num">03</span>
+          <h3>Gemeinsame Werkstatt</h3>
+          <p>Wer Lust auf Technik, Design oder neue Experimente hat, kann sich jederzeit unkompliziert melden.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Labs Artikel (Bastelblätter mit Live-Vorschau, Drucken & 3D-Tutorial) -->
+    <section id="labs-artikel" class="section container">
+      <div class="section-head-row reveal">
+        <div class="section-head">
+          <p class="eyebrow">LABS ARTIKEL · BASTELBLÄTTER</p>
+          <h2>Ausweise &amp; Armbänder zum Selbstbasteln</h2>
+          <p>Jedes Bastelblatt übernimmt automatisch deinen Namen. Klicke auf ein Blatt für die volle Vorschau zum Drucken oder starte das 3D-Tutorial.</p>
+        </div>
+        <div class="name-quick-bar">
+          <label for="quickNameInput">Aktiver Name auf allen Blättern</label>
+          <div class="name-quick-row">
+            <input id="quickNameInput" type="text" placeholder="Dein Name (z. B. Nils)" maxlength="40" />
+            <button class="btn btn-sm btn-secondary" id="openSettingsFromCatalogBtn" type="button">Einstellungen</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="articles-grid">
+        <!-- 1. Armband mit Strichcode -->
+        <article class="article-card reveal" data-sheet="armband">
+          <div class="article-preview-box" data-open-sheet="armband" role="button" tabindex="0" aria-label="Vorschau Armband öffnen">
+            <div class="mini-sheet mini-landscape" id="miniPreviewArmband"></div>
+            <span class="preview-badge">A4 Querformat · 4 Stück</span>
+          </div>
+          <div class="article-body">
+            <div class="article-meta">
+              <span class="card-num">01</span>
+              <span class="tag-verified">MIT STRICHCODE</span>
+            </div>
+            <h3>Wissenschaftler-Armband</h3>
+            <p>4 Armbänder mit Größenmarkierung (S/M/L) und verifiziertem ehoser labs Wissenschaftler-Strichcode.</p>
+            <div class="article-actions">
+              <button class="btn btn-sm btn-primary" data-open-sheet="armband" type="button">Vorschau &amp; Drucken</button>
+              <button class="btn btn-sm btn-secondary" data-open-tutorial="armband" type="button">3D-Tutorial</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- 2. Tisch-Namensschild -->
+        <article class="article-card reveal" data-sheet="tisch">
+          <div class="article-preview-box" data-open-sheet="tisch" role="button" tabindex="0" aria-label="Vorschau Tisch-Namensschild öffnen">
+            <div class="mini-sheet mini-portrait" id="miniPreviewTisch"></div>
+            <span class="preview-badge">A4 Hochformat · Aufsteller</span>
+          </div>
+          <div class="article-body">
+            <div class="article-meta">
+              <span class="card-num">02</span>
+              <span class="tag-neutral">KLASSIK</span>
+            </div>
+            <h3>Tisch-Namensschild</h3>
+            <p>Beidseitiger Tisch-Aufsteller zum Ausschneiden und Falten entlang der gestrichelten Mittellinie.</p>
+            <div class="article-actions">
+              <button class="btn btn-sm btn-primary" data-open-sheet="tisch" type="button">Vorschau &amp; Drucken</button>
+              <button class="btn btn-sm btn-secondary" data-open-tutorial="tisch" type="button">3D-Tutorial</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- 3. Ansteck- & Lanyard-Namensschilder -->
+        <article class="article-card reveal" data-sheet="badges">
+          <div class="article-preview-box" data-open-sheet="badges" role="button" tabindex="0" aria-label="Vorschau Ansteck-Namensschilder öffnen">
+            <div class="mini-sheet mini-portrait" id="miniPreviewBadges"></div>
+            <span class="preview-badge">A4 Hochformat · 6 Stück</span>
+          </div>
+          <div class="article-body">
+            <div class="article-meta">
+              <span class="card-num">03</span>
+              <span class="tag-neutral">6ER-SET</span>
+            </div>
+            <h3>Ansteck- &amp; Lanyard-Badges</h3>
+            <p>6 Namensschilder im Standard-Ausweisformat (90 × 58 mm) passend als Einleger für den Halter.</p>
+            <div class="article-actions">
+              <button class="btn btn-sm btn-primary" data-open-sheet="badges" type="button">Vorschau &amp; Drucken</button>
+              <button class="btn btn-sm btn-secondary" data-open-tutorial="badges" type="button">3D-Tutorial</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- 4. Ausweis-Halter (Tasche für das Schild) -->
+        <article class="article-card reveal" data-sheet="halter">
+          <div class="article-preview-box" data-open-sheet="halter" role="button" tabindex="0" aria-label="Vorschau Ausweis-Halter öffnen">
+            <div class="mini-sheet mini-portrait" id="miniPreviewHalter"></div>
+            <span class="preview-badge">A4 Hochformat · Halter</span>
+          </div>
+          <div class="article-body">
+            <div class="article-meta">
+              <span class="card-num">04</span>
+              <span class="tag-neutral">TASCHE</span>
+            </div>
+            <h3>Ausweis-Halter (Tasche)</h3>
+            <p>Faltbare Ausweis-Tasche mit Sichtfenster, Klebelaschen und Schlitz für das Umhängeband.</p>
+            <div class="article-actions">
+              <button class="btn btn-sm btn-primary" data-open-sheet="halter" type="button">Vorschau &amp; Drucken</button>
+              <button class="btn btn-sm btn-secondary" data-open-tutorial="halter" type="button">3D-Tutorial</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- 5. Umhängeband (Lanyard) & Halter-Clip -->
+        <article class="article-card reveal" data-sheet="lanyard">
+          <div class="article-preview-box" data-open-sheet="lanyard" role="button" tabindex="0" aria-label="Vorschau Umhängeband öffnen">
+            <div class="mini-sheet mini-portrait" id="miniPreviewLanyard"></div>
+            <span class="preview-badge">A4 Hochformat · Lanyard</span>
+          </div>
+          <div class="article-body">
+            <div class="article-meta">
+              <span class="card-num">05</span>
+              <span class="tag-neutral">BAND &amp; CLIP</span>
+            </div>
+            <h3>Umhängeband (Lanyard)</h3>
+            <p>4 lange ehoser labs Band-Streifen plus Halter-Clip zum Zusammenkleben zu einem kompletten Lanyard.</p>
+            <div class="article-actions">
+              <button class="btn btn-sm btn-primary" data-open-sheet="lanyard" type="button">Vorschau &amp; Drucken</button>
+              <button class="btn btn-sm btn-secondary" data-open-tutorial="lanyard" type="button">3D-Tutorial</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- 6. Mitarbeiter-Karte (Doppelseitiger Ausweis) -->
+        <article class="article-card reveal" data-sheet="mitarbeiterkarte">
+          <div class="article-preview-box" data-open-sheet="mitarbeiterkarte" role="button" tabindex="0" aria-label="Vorschau Mitarbeiter-Karte öffnen">
+            <div class="mini-sheet mini-portrait" id="miniPreviewMitarbeiterkarte"></div>
+            <span class="preview-badge">A4 Hochformat · 2 Karten</span>
+          </div>
+          <div class="article-body">
+            <div class="article-meta">
+              <span class="card-num">06</span>
+              <span class="tag-verified">MIT STRICHCODE</span>
+            </div>
+            <h3>Mitarbeiter-Karte</h3>
+            <p>Schlichte, doppelseitige Mitarbeiter-Karte (85,6 × 54 mm) im ruhigen ehoser labs Design mit Name, Bereich, ID und Strichcode.</p>
+            <div class="article-actions">
+              <button class="btn btn-sm btn-primary" data-open-sheet="mitarbeiterkarte" type="button">Vorschau &amp; Drucken</button>
+              <button class="btn btn-sm btn-secondary" data-open-tutorial="mitarbeiterkarte" type="button">3D-Tutorial</button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Wissenschaftler-Verifizierung & Strichcode-Scanner -->
+    <section id="verifizierung" class="section container">
+      <div class="verify-panel reveal">
+        <div class="verify-info">
+          <p class="eyebrow">WISSENSCHAFTLER-VERIFIZIERUNG · ZUGANG</p>
+          <h2>Strichcode-Prüfung für Standorte &amp; Bereiche</h2>
+          <p>
+            Auf jedem Armband ist ein persönlicher Strichcode aufgedruckt. Er bestätigt, dass du ein
+            <strong>verifizierter ehoser labs Wissenschaftler</strong> bist. Sobald die physischen Scanner an den Standorten
+            und internen Seiten aktiv sind, schaltet dein Armband automatisch den Zugang frei.
+          </p>
+          <div class="verify-code-box">
+            <span class="verify-code-label">Dein aktueller Armband-Code:</span>
+            <code class="mono" id="currentBarcodeCode">EL-SCI-0000-GAST</code>
+          </div>
+        </div>
+
+        <div class="verify-scanner-card">
+          <label for="scannerInput">Scanner-Simulation (Code testen oder eigenen Code einfügen)</label>
+          <div class="scanner-row">
+            <input id="scannerInput" type="text" placeholder="z. B. EL-SCI-4821-NILS" class="mono" />
+            <button class="btn btn-sm btn-primary" id="verifyScanBtn" type="button">Scannen</button>
+            <button class="btn btn-sm btn-secondary" id="fillOwnCodeBtn" type="button">Eigenen Code testen</button>
+          </div>
+          <div class="scan-result" id="scanResult" aria-live="polite">
+            <span class="scan-status-pill pending">Bereit zum Scannen</span>
+            <p class="scan-detail">Scanne oder teste einen Armband-Strichcode, um den Wissenschaftler-Status und die freigeschalteten Bereiche zu prüfen.</p>
+          </div>
+          <ul class="access-zones" id="accessZonesList">
+            <li data-zone="lab"><strong>Physischer Standort:</strong> ehoser labs Werkstatt &amp; Druckstation <span class="zone-state">Gesperrt</span></li>
+            <li data-zone="web"><strong>Interne Seiten:</strong> <a href="ehoser-secrets/index.html" style="color:inherit;text-decoration:underline;">ehoser secrets</a> &amp; Prototypen-Archiv <span class="zone-state">Gesperrt</span></li>
+            <li data-zone="hardware"><strong>Labor-Zugang:</strong> Experimentier-Tisch &amp; Materialschrank <span class="zone-state">Gesperrt</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Zugang / Mitmachen -->
+    <section id="zugang" class="section container">
+      <div class="banner reveal">
+        <div class="banner-copy">
+          <p class="eyebrow">MITMACHEN</p>
+          <h2>Teil von ehoser labs werden</h2>
+          <p>
+            Du möchtest bei ehoser labs dabei sein oder ein Projekt vorschlagen? Trag dich kurz ein.
+          </p>
+        </div>
+        <div class="banner-action">
+          <button class="btn btn-primary" id="bannerJoinBtn" type="button">Jetzt beitreten</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Beitritts-Modal -->
+  <div class="modal-backdrop" id="joinModal" hidden>
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">REGISTRIERUNG</p>
+          <h2 id="modalTitle">ehoser labs beitreten</h2>
+        </div>
+        <button class="icon-btn" id="closeJoinBtn" type="button" aria-label="Fenster schließen">✕</button>
+      </div>
+
+      <form class="join-form" id="joinForm" novalidate>
+        <div class="field">
+          <label for="joinName">Name *</label>
+          <input id="joinName" name="name" type="text" placeholder="z. B. Nils Becker" required />
+        </div>
+
+        <div class="field">
+          <label for="joinContact">E-Mail oder Kontakt *</label>
+          <input id="joinContact" name="contact" type="text" placeholder="name@beispiel.de" required />
+        </div>
+
+        <fieldset class="field fieldset-box">
+          <legend>Schwerpunkt / Interesse *</legend>
+          <p class="field-hint">Woran möchtest du am liebsten mitwirken?</p>
+          <label class="radio-option">
+            <input type="radio" name="joinFocus" value="Entwicklung &amp; Bots" required />
+            <span>Entwicklung &amp; Bots</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="joinFocus" value="Design &amp; Konzepte" required />
+            <span>Design &amp; Konzepte</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="joinFocus" value="Testen &amp; Feedback" required />
+            <span>Testen &amp; Feedback</span>
+          </label>
+        </fieldset>
+
+        <div class="field">
+          <label for="joinReason">Kurze Nachricht *</label>
+          <textarea id="joinReason" name="reason" rows="3" placeholder="Was interessiert dich an ehoser labs?" required></textarea>
+        </div>
+
+        <label class="check-option">
+          <input id="joinConfirm" type="checkbox" required />
+          <span>Ich bestätige meine Angaben und möchte meine Anfrage absenden.</span>
+        </label>
+
+        <button class="btn btn-primary full-width" type="submit">Abschicken</button>
+        <p class="form-feedback" id="joinFeedback" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- Bastelblatt Vorschau & Drucken Modal -->
+  <div class="modal-backdrop" id="sheetModal" hidden>
+    <div class="modal-sheet modal-wide" role="dialog" aria-modal="true" aria-labelledby="sheetModalTitle">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">BASTELBLATT-VORSCHAU</p>
+          <h2 id="sheetModalTitle">Vorschau</h2>
+        </div>
+        <div class="modal-head-actions">
+          <button class="btn btn-sm btn-secondary" id="sheetToTutorialBtn" type="button">3D-Tutorial</button>
+          <button class="btn btn-sm btn-primary" id="printSheetBtn" type="button">Drucken / PDF</button>
+          <button class="icon-btn" id="closeSheetBtn" type="button" aria-label="Vorschau schließen">✕</button>
+        </div>
+      </div>
+      <div class="sheet-preview-stage">
+        <div id="sheetPreviewMount" class="sheet-preview-mount"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3D-Bastel-Tutorial Modal -->
+  <div class="modal-backdrop" id="tutorialModal" hidden>
+    <div class="modal-sheet modal-wide" role="dialog" aria-modal="true" aria-labelledby="tutorialModalTitle">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">3D-BASTEL-ANLEITUNG</p>
+          <h2 id="tutorialModalTitle">3D-Tutorial</h2>
+        </div>
+        <button class="icon-btn" id="closeTutorialBtn" type="button" aria-label="Tutorial schließen">✕</button>
+      </div>
+
+      <div class="tutorial-layout">
+        <div class="tutorial-3d-viewport" id="tutorialViewport">
+          <canvas id="tutorial3dCanvas" width="760" height="440" aria-label="Interaktive 3D-Bastel-Animation"></canvas>
+          <span class="tutorial-orbit-hint">3D-Ansicht: Ziehen zum Drehen</span>
+        </div>
+        <div class="tutorial-controls">
+          <div class="tutorial-step-tabs" id="tutorialStepTabs">
+            <button class="spec-tab active" data-tut-step="0" type="button">0. Vorbereiten</button>
+            <button class="spec-tab" data-tut-step="1" type="button">1. Ausschneiden</button>
+            <button class="spec-tab" data-tut-step="2" type="button">2. Falten &amp; Kleben</button>
+            <button class="spec-tab" data-tut-step="3" type="button">3. Fertig</button>
+          </div>
+          <p class="tutorial-step-desc" id="tutorialStepDesc"></p>
+          <div class="tutorial-playback">
+            <button class="btn btn-sm btn-primary" id="tutorialAutoPlayBtn" type="button">Auto-Animation: An</button>
+            <button class="btn btn-sm btn-secondary" id="tutorialPrintFromHereBtn" type="button">Blatt jetzt drucken</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Einstellungen & Account-JSON Modal -->
+  <div class="modal-backdrop" id="settingsModal" hidden>
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">EINSTELLUNGEN &amp; KONTO</p>
+          <h2 id="settingsModalTitle">Account &amp; Bastelblätter</h2>
+        </div>
+        <button class="icon-btn" id="closeSettingsBtn" type="button" aria-label="Einstellungen schließen">✕</button>
+      </div>
+
+      <div class="settings-stack">
+        <div class="settings-card">
+          <h3>Dein Profil</h3>
+          <div class="field">
+            <label for="settingsNameInput">Name (wird auf allen Bastelblättern angezeigt)</label>
+            <input id="settingsNameInput" type="text" placeholder="z. B. Nils" maxlength="40" />
+          </div>
+          <div class="field">
+            <label for="settingsContactInput">E-Mail oder Kontakt</label>
+            <input id="settingsContactInput" type="text" placeholder="name@beispiel.de" />
+          </div>
+          <div class="field">
+            <label for="settingsPhotoInput">Passfoto für Mitarbeiter-Karte (optional)</label>
+            <div class="settings-actions-row">
+              <label class="btn btn-sm btn-secondary file-upload-btn" for="settingsPhotoInput">Foto auswählen</label>
+              <input id="settingsPhotoInput" type="file" accept="image/*" hidden />
+              <button class="btn btn-sm btn-secondary" id="clearPhotoBtn" type="button">Foto entfernen</button>
+            </div>
+          </div>
+          <div class="settings-meta-row">
+            <span>Wissenschaftler-ID: <strong class="mono" id="settingsScientistId">—</strong></span>
+            <span>Status: <strong class="status-accent" id="settingsVerifiedState">Nicht beigetreten</strong></span>
+          </div>
+          <div class="settings-actions-row">
+            <button class="btn btn-sm btn-primary" id="saveSettingsBtn" type="button">Speichern</button>
+            <button class="btn btn-sm btn-secondary" id="openCatalogFromSettingsBtn" type="button">Zu den Bastelblättern</button>
+          </div>
+          <p class="form-feedback" id="settingsFeedback" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="settings-card">
+          <h3>Gerät wechseln (JSON-Backup)</h3>
+          <p class="field-hint">Lade deinen kompletten Account als JSON-Datei herunter oder importiere ihn auf einem neuen Gerät.</p>
+          <div class="settings-actions-row">
+            <button class="btn btn-sm btn-primary" id="exportJsonBtn" type="button">Account-JSON herunterladen</button>
+            <label class="btn btn-sm btn-secondary file-upload-btn" for="importJsonInput">JSON laden</label>
+            <input id="importJsonInput" type="file" accept=".json,application/json" hidden />
+          </div>
+          <p class="form-feedback" id="jsonFeedback" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="settings-card settings-danger">
+          <h3>Konto zurücksetzen</h3>
+          <p class="field-hint">Löscht die lokal gespeicherten Account-Daten in diesem Browser.</p>
+          <button class="btn btn-sm btn-secondary" id="logoutResetBtn" type="button">Abmelden &amp; Daten löschen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Druckbereich (nur beim Drucken sichtbar) -->
+  <div id="printArea" class="print-area" aria-hidden="true"></div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>© <span id="yearNow"></span> ehoser labs</span>
+      <span class="mono">EL-WEB-01</span>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
