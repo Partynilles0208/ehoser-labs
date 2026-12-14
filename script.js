@@ -565,7 +565,7 @@
   // 5. Account State & Persistence
   const defaultAccount = () => ({
     version: 1,
-    name: "Nils",
+    name: "",
     contact: "",
     focus: "",
     reason: "",
@@ -700,7 +700,7 @@
   };
 
   const buildSheetHtml = (sheetKey) => {
-    const displayName = escapeHtml(account.name.trim() || "Nils");
+    const displayName = escapeHtml(account.name.trim() || "Gast");
     const barcodeText = getBarcodePayload();
     const barcodeSvg = renderBarcodeSvg(barcodeText, 24);
     const sheetHeaderHtml = (title, sub) => `
@@ -987,7 +987,8 @@
   };
 
   const syncAccountUI = () => {
-    const cleanName = account.name.trim() || "Nils";
+    const rawName = account.name.trim();
+    const cleanName = rawName || "Gast";
     const headerLabel = document.getElementById("headerAccountLabel");
     const statusDot = document.getElementById("accountStatusDot");
     const quickInput = document.getElementById("quickNameInput");
@@ -1004,10 +1005,10 @@
       statusDot.classList.toggle("online", Boolean(account.joined));
     }
     if (quickInput && document.activeElement !== quickInput) {
-      quickInput.value = cleanName;
+      quickInput.value = rawName;
     }
     if (settingsName && document.activeElement !== settingsName) {
-      settingsName.value = cleanName;
+      settingsName.value = rawName;
     }
     if (settingsContact && document.activeElement !== settingsContact) {
       settingsContact.value = account.contact || "";
@@ -1398,7 +1399,7 @@
     };
 
     // Always keep prep tools visible on table corner when not actively in hand
-    const userName = (account.name || "Nils").trim() || "Nils";
+    const userName = (account.name || "Gast").trim() || "Gast";
     const s = activeTutorialStep;
 
     // 2. Render Sheet-Specific 3D Craft Animation
