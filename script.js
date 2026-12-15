@@ -7,6 +7,11 @@
     const AUTH_ENDPOINT = `${SUPABASE_URL}/functions/v1/ehoser-auth`;
 
     const gatePanel = document.getElementById("gatePanel");
+    const passwordPanel = document.getElementById("passwordPanel");
+    const passwordForm = document.getElementById("passwordForm");
+    const loginPasswordInput = document.getElementById("loginPasswordInput");
+    const passwordBackBtn = document.getElementById("passwordBackBtn");
+    const passwordError = document.getElementById("passwordError");
     const statusPanel = document.getElementById("statusPanel");
     const statusView = document.getElementById("statusView");
     const dashboardPanel = document.getElementById("dashboardPanel");
@@ -39,6 +44,8 @@
     const createGenderSelect = document.getElementById("createGenderSelect");
     const createFocusSelect = document.getElementById("createFocusSelect");
     const createContactInput = document.getElementById("createContactInput");
+    const createCustomIdInput = document.getElementById("createCustomIdInput");
+    const createPasswordInput = document.getElementById("createPasswordInput");
     const createNotesInput = document.getElementById("createNotesInput");
     const createDetailsError = document.getElementById("createDetailsError");
 
@@ -52,6 +59,7 @@
     let activeCreateToken = "";
     let activeCreateFirstName = "";
     let activeGeneratedStaffId = "";
+    let pendingLoginStaffId = "";
 
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -74,6 +82,7 @@
     const hideAllGatePanels = () => {
       [
         gatePanel,
+        passwordPanel,
         statusPanel,
         dashboardPanel,
         createNamePanel,
@@ -151,9 +160,9 @@
 
       showStatus(`
         <div class="spinner" aria-hidden="true"></div>
-        <p class="status-text">Geheimnisse werden geladen</p>
+        <p class="status-text">Warten Sie 72 Stunden, dann wird das Dashboard auftauchen</p>
       `);
-      await wait(1350);
+      await wait(1450);
 
       hideAllGatePanels();
       dashboardPanel.hidden = false;
@@ -263,12 +272,61 @@
           staffIdInput.focus();
           return;
         }
+        if (res.mode === "login" && res.requiresPassword) {
+          pendingLoginStaffId = entered;
+          hideAllGatePanels();
+          if (loginPasswordInput) loginPasswordInput.value = "";
+          if (passwordError) passwordError.textContent = "";
+          passwordPanel.hidden = false;
+          loginPasswordInput?.focus();
+          return;
+        }
         await runVerificationSequence(res.mode);
       } catch {
         gateError.textContent = "Server-Verbindung fehlgeschlagen.";
       } finally {
         if (submitBtn) submitBtn.disabled = false;
       }
+    });
+
+    passwordForm?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pw = loginPasswordInput?.value || "";
+      if (!pw) {
+        if (passwordError) passwordError.textContent = "Bitte Passwort eingeben.";
+        loginPasswordInput?.focus();
+        return;
+      }
+
+      const submitBtn = passwordForm.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+      if (passwordError) passwordError.textContent = "";
+
+      try {
+        const res = await callAuthApi({
+          action: "verify-password",
+          staffId: pendingLoginStaffId,
+          password: pw,
+        });
+        if (!res.ok || !res.valid) {
+          if (passwordError) passwordError.textContent = "Falsches Passwort.";
+          loginPasswordInput?.focus();
+          return;
+        }
+        await runVerificationSequence("login");
+      } catch {
+        if (passwordError) passwordError.textContent = "Server-Verbindung fehlgeschlagen.";
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
+
+    passwordBackBtn?.addEventListener("click", () => {
+      pendingLoginStaffId = "";
+      hideAllGatePanels();
+      gatePanel.hidden = false;
+      if (passwordError) passwordError.textContent = "";
+      staffIdInput?.focus();
     });
 
     createNameForm?.addEventListener("submit", async (e) => {
@@ -304,6 +362,46 @@
       } finally {
         if (submitBtn) submitBtn.disabled = false;
       }
+    });
+
+    passwordForm?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pw = loginPasswordInput?.value || "";
+      if (!pw) {
+        if (passwordError) passwordError.textContent = "Bitte Passwort eingeben.";
+        loginPasswordInput?.focus();
+        return;
+      }
+
+      const submitBtn = passwordForm.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+      if (passwordError) passwordError.textContent = "";
+
+      try {
+        const res = await callAuthApi({
+          action: "verify-password",
+          staffId: pendingLoginStaffId,
+          password: pw,
+        });
+        if (!res.ok || !res.valid) {
+          if (passwordError) passwordError.textContent = "Falsches Passwort.";
+          loginPasswordInput?.focus();
+          return;
+        }
+        await runVerificationSequence("login");
+      } catch {
+        if (passwordError) passwordError.textContent = "Server-Verbindung fehlgeschlagen.";
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
+
+    passwordBackBtn?.addEventListener("click", () => {
+      pendingLoginStaffId = "";
+      hideAllGatePanels();
+      gatePanel.hidden = false;
+      if (passwordError) passwordError.textContent = "";
+      staffIdInput?.focus();
     });
 
     copyCreateLinkBtn?.addEventListener("click", async () => {
@@ -347,6 +445,8 @@
       const gender = createGenderSelect?.value.trim() || "";
       const focus = createFocusSelect?.value.trim() || "";
       const contact = createContactInput?.value.trim() || "";
+      const customStaffId = createCustomIdInput?.value.trim() || "";
+      const password = createPasswordInput?.value || "";
       const notes = createNotesInput?.value.trim() || "";
 
       if (!lastName) {
@@ -378,6 +478,12 @@
         return;
       }
 
+      if (customStaffId && (customStaffId.toLowerCase() === "createuser" || !/^[A-Za-z0-9._-]{3,40}$/.test(customStaffId))) {
+        createDetailsError.textContent = "Ungültige Mitarbeiter-ID (3–40 Zeichen: A–Z, 0–9, ., _, -).";
+        createCustomIdInput?.focus();
+        return;
+      }
+
       showStatus(`
         <div class="spinner" aria-hidden="true"></div>
         <p class="status-text">Wird gespeichert</p>
@@ -393,6 +499,8 @@
           safeCode: safeCommandInput?.value.trim() || "",
           gender,
           contact,
+          customStaffId,
+          password,
           focus,
           notes,
         });

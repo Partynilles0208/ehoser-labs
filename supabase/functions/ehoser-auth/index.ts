@@ -60,7 +60,7 @@ function sanitizeNameToken(name: string): string {
 }
 
 function isValidBirthDateUnder2021(rawDate: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) return false;
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(rawDate)) return false;
   const [yStr, mStr, dStr] = rawDate.split("-");
   const y = Number(yStr);
   const m = Number(mStr);
@@ -72,6 +72,60 @@ function isValidBirthDateUnder2021(rawDate: string): boolean {
     dt.getUTCMonth() === m - 1 &&
     dt.getUTCDate() === d
   );
+}
+
+function toHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function fromHex(hex: string): Uint8Array {
+  const arr = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < arr.length; i++) {
+    arr[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return arr;
+}
+
+async function hashPassword(password: string): Promise<string> {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"],
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" },
+    key,
+    256,
+  );
+  return `pbkdf2_100000$${toHex(salt)}$${toHex(new Uint8Array(bits))}`;
+}
+
+async function verifyPassword(password: string, stored: string): Promise<boolean> {
+  const parts = stored.split("$");
+  if (parts.length !== 3 || parts[0] !== "pbkdf2_100000") return false;
+  const salt = fromHex(parts[1]);
+  const expected = fromHex(parts[2]);
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"],
+  );
+  const bits = new Uint8Array(
+    await crypto.subtle.deriveBits(
+      { name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" },
+      key,
+      256,
+    ),
+  );
+  if (bits.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < bits.length; i++) diff |= bits[i] ^ expected[i];
+  return diff === 0;
 }
 
 Deno.serve(async (req: Request) => {
@@ -119,7 +173,7 @@ Deno.serve(async (req: Request) => {
 
     const { data, error } = await admin
       .from("ehoser_users")
-      .select("id")
+      .select("id, password_hash")
       .eq("staff_id", cleanId)
       .maybeSingle();
 
@@ -131,7 +185,33 @@ Deno.serve(async (req: Request) => {
       ok: true,
       valid: Boolean(data),
       mode: data ? "login" : null,
+      requiresPassword: Boolean(data?.password_hash),
     });
+  }
+
+  if (action === "verify-password") {
+    const cleanId = String(body.staffId ?? "").trim().toUpperCase();
+    const password = String(body.password ?? "");
+    if (!cleanId) {
+      return jsonResponse({ ok: true, valid: false });
+    }
+
+    const { data, error } = await admin
+      .from("ehoser_users")
+      .select("id, password_hash")
+      .eq("staff_id", cleanId)
+      .maybeSingle();
+
+    if (error || !data) {
+      return jsonResponse({ ok: true, valid: false });
+    }
+
+    if (!data.password_hash) {
+      return jsonResponse({ ok: true, valid: true });
+    }
+
+    const valid = password.length > 0 && await verifyPassword(password, data.password_hash);
+    return jsonResponse({ ok: true, valid });
   }
 
   if (action === "init-create") {
@@ -192,6 +272,8 @@ Deno.serve(async (req: Request) => {
     const contact = String(body.contact ?? "").trim();
     const focus = String(body.focus ?? "").trim();
     const notes = String(body.notes ?? "").trim();
+    const customStaffId = String(body.customStaffId ?? "").trim().toUpperCase();
+    const password = String(body.password ?? "");
 
     if (!token) {
       return jsonResponse({ ok: false, error: "Fehlender Erstellungs-Token." }, 400);
@@ -244,31 +326,50 @@ Deno.serve(async (req: Request) => {
     if (!focus || focus.length > 80) {
       return jsonResponse({ ok: false, error: "Bitte Bereich / Schwerpunkt angeben." }, 400);
     }
+    if (password.length > 128) {
+      return jsonResponse({ ok: false, error: "Passwort darf maximal 128 Zeichen haben." }, 400);
+    }
 
-    const nameToken = sanitizeNameToken(session.first_name);
     let generatedStaffId = "";
-
-    for (let attempt = 0; attempt < 10; attempt++) {
-      const randBytes = new Uint32Array(1);
-      crypto.getRandomValues(randBytes);
-      const num = 1000 + (randBytes[0] % 9000);
-      const candidate = `EL-SCI-EL${num}-${nameToken}`;
-
-      const { data: existing } = await admin
+    if (customStaffId) {
+      if (customStaffId === "CREATEUSER" || !/^[A-Z0-9._-]{3,40}$/.test(customStaffId)) {
+        return jsonResponse({ ok: false, error: "Ungültige benutzerdefinierte Mitarbeiter-ID (3–40 Zeichen: A–Z, 0–9, ., _, -)." }, 400);
+      }
+      const { data: existingCustom } = await admin
         .from("ehoser_users")
         .select("id")
-        .eq("staff_id", candidate)
+        .eq("staff_id", customStaffId)
         .maybeSingle();
+      if (existingCustom) {
+        return jsonResponse({ ok: false, error: "Diese Mitarbeiter-ID ist bereits vergeben." }, 409);
+      }
+      generatedStaffId = customStaffId;
+    } else {
+      const nameToken = sanitizeNameToken(session.first_name);
+      for (let attempt = 0; attempt < 10; attempt++) {
+        const randBytes = new Uint32Array(1);
+        crypto.getRandomValues(randBytes);
+        const num = 1000 + (randBytes[0] % 9000);
+        const candidate = `EL-SCI-EL${num}-${nameToken}`;
 
-      if (!existing) {
-        generatedStaffId = candidate;
-        break;
+        const { data: existing } = await admin
+          .from("ehoser_users")
+          .select("id")
+          .eq("staff_id", candidate)
+          .maybeSingle();
+
+        if (!existing) {
+          generatedStaffId = candidate;
+          break;
+        }
       }
     }
 
     if (!generatedStaffId) {
       return jsonResponse({ ok: false, error: "Konnte keine eindeutige ID erzeugen." }, 500);
     }
+
+    const passwordHash = password.length > 0 ? await hashPassword(password) : null;
 
     const { error: insertErr } = await admin.from("ehoser_users").insert({
       staff_id: generatedStaffId,
@@ -281,6 +382,7 @@ Deno.serve(async (req: Request) => {
       contact: contact || null,
       focus,
       notes: notes || null,
+      password_hash: passwordHash,
     });
 
     if (insertErr) {

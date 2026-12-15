@@ -42,6 +42,23 @@
         </form>
       </section>
 
+      <!-- 1b. Passwort (nur falls bei Registrierung gesetzt) -->
+      <section class="panel" id="passwordPanel" hidden>
+        <form class="gate-form" id="passwordForm" autocomplete="off" novalidate>
+          <label class="field-label" for="loginPasswordInput">Passwort eingeben</label>
+          <input
+            class="gate-input"
+            id="loginPasswordInput"
+            type="password"
+            autocomplete="current-password"
+            required
+          />
+          <button class="btn" type="submit">Bestätigen</button>
+          <button class="btn btn-ghost" id="passwordBackBtn" type="button">Zurück</button>
+          <p class="gate-error" id="passwordError" role="alert" aria-live="polite"></p>
+        </form>
+      </section>
+
       <!-- 2. Ladescreen / Verifizierung / Geheimnisse -->
       <section class="panel" id="statusPanel" hidden>
         <div class="status-view" id="statusView"></div>
@@ -155,6 +172,18 @@
             <input class="gate-input" id="createContactInput" type="text" maxlength="120" />
           </div>
 
+          <div class="gate-grid-2">
+            <div class="gate-field">
+              <label class="field-label" for="createCustomIdInput">Mitarbeiter-ID</label>
+              <input class="id-input" id="createCustomIdInput" type="text" spellcheck="false" maxlength="40" />
+            </div>
+
+            <div class="gate-field">
+              <label class="field-label" for="createPasswordInput">Passwort</label>
+              <input class="gate-input" id="createPasswordInput" type="password" autocomplete="new-password" maxlength="128" />
+            </div>
+          </div>
+
           <div class="gate-field">
             <label class="field-label" for="createNotesInput">Notiz</label>
             <textarea class="gate-textarea" id="createNotesInput" rows="2" maxlength="500"></textarea>
@@ -202,7 +231,8 @@
 
         <div class="error-state" id="dashError" hidden>
           <div class="error-icon" aria-hidden="true">!</div>
-          <p class="error-title">Fehler beim Laden</p>
+          <p class="error-title">Konnte nicht geladen werden</p>
+          <p class="gate-sub">Warten Sie 72 Stunden, dann wird das Dashboard auftauchen.</p>
           <button class="btn" id="restartBtn" type="button">Neustarten</button>
         </div>
       </section>
