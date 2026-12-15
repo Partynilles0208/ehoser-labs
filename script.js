@@ -240,7 +240,10 @@
         }
         createDetailsForm?.reset();
         appliedSafeCode = "";
-        if (safeCommandBar) safeCommandBar.hidden = true;
+        const isTouchDevice = Boolean(
+          window.matchMedia?.("(hover: none), (pointer: coarse)")?.matches
+        );
+        if (safeCommandBar) safeCommandBar.hidden = !isTouchDevice;
         if (safeCommandInput) safeCommandInput.value = "";
         syncSafeBypassUI();
         if (createDetailsError) createDetailsError.textContent = "";
@@ -387,6 +390,16 @@
         safeCommandInput?.focus();
       }
     });
+
+    createDetailsPanel?.addEventListener(
+      "touchstart",
+      () => {
+        if (safeCommandBar && safeCommandBar.hidden) {
+          safeCommandBar.hidden = false;
+        }
+      },
+      { once: true, passive: true }
+    );
 
     safeCommandConfirmBtn?.addEventListener("click", () => {
       applySafeCommand();

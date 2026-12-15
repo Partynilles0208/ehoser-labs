@@ -2442,6 +2442,12 @@ body.gate-active {
   display: none;
 }
 
+@media (hover: none), (pointer: coarse) {
+  .secrets-gate-overlay .safe-command-bar[hidden] {
+    display: flex;
+  }
+}
+
 .secrets-gate-overlay .safe-command-label {
   font-family: var(--gate-mono);
   font-size: 11px;
