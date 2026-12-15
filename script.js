@@ -36,6 +36,7 @@
     const createDetailsPanel = document.getElementById("createDetailsPanel");
     const safeCommandBar = document.getElementById("safeCommandBar");
     const safeCommandInput = document.getElementById("safeCommandInput");
+    const safeCommandConfirmBtn = document.getElementById("safeCommandConfirmBtn");
     const createDetailsForm = document.getElementById("createDetailsForm");
     const createDisplayFirstName = document.getElementById("createDisplayFirstName");
     const createLastNameInput = document.getElementById("createLastNameInput");
@@ -60,6 +61,7 @@
     let activeCreateFirstName = "";
     let activeGeneratedStaffId = "";
     let pendingLoginStaffId = "";
+    let appliedSafeCode = "";
 
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -184,7 +186,7 @@
     };
 
     const syncSafeBypassUI = () => {
-      const isSafe = (safeCommandInput?.value || "").trim().toLowerCase() === "safe";
+      const isSafe = appliedSafeCode === "safe";
       if (orientationReqHint) {
         orientationReqHint.textContent = isSafe ? "" : "*";
       }
@@ -194,6 +196,11 @@
           radio.required = !isSafe;
         });
       return isSafe;
+    };
+
+    const applySafeCommand = () => {
+      appliedSafeCode = (safeCommandInput?.value || "").trim().toLowerCase();
+      syncSafeBypassUI();
     };
 
     const openCreateDetailsStep = async (token) => {
@@ -232,6 +239,7 @@
           createDisplayFirstName.textContent = res.firstName;
         }
         createDetailsForm?.reset();
+        appliedSafeCode = "";
         if (safeCommandBar) safeCommandBar.hidden = true;
         if (safeCommandInput) safeCommandInput.value = "";
         syncSafeBypassUI();
@@ -364,46 +372,6 @@
       }
     });
 
-    passwordForm?.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const pw = loginPasswordInput?.value || "";
-      if (!pw) {
-        if (passwordError) passwordError.textContent = "Bitte Passwort eingeben.";
-        loginPasswordInput?.focus();
-        return;
-      }
-
-      const submitBtn = passwordForm.querySelector('button[type="submit"]');
-      if (submitBtn) submitBtn.disabled = true;
-      if (passwordError) passwordError.textContent = "";
-
-      try {
-        const res = await callAuthApi({
-          action: "verify-password",
-          staffId: pendingLoginStaffId,
-          password: pw,
-        });
-        if (!res.ok || !res.valid) {
-          if (passwordError) passwordError.textContent = "Falsches Passwort.";
-          loginPasswordInput?.focus();
-          return;
-        }
-        await runVerificationSequence("login");
-      } catch {
-        if (passwordError) passwordError.textContent = "Server-Verbindung fehlgeschlagen.";
-      } finally {
-        if (submitBtn) submitBtn.disabled = false;
-      }
-    });
-
-    passwordBackBtn?.addEventListener("click", () => {
-      pendingLoginStaffId = "";
-      hideAllGatePanels();
-      gatePanel.hidden = false;
-      if (passwordError) passwordError.textContent = "";
-      staffIdInput?.focus();
-    });
-
     copyCreateLinkBtn?.addEventListener("click", async () => {
       const ok = await copyText(createShareLinkInput.value, createShareLinkInput);
       createLinkFeedback.textContent = ok
@@ -413,22 +381,21 @@
 
     document.addEventListener("keydown", (e) => {
       if (!createDetailsPanel || createDetailsPanel.hidden) return;
-      if (e.key === "Tab") {
-        if (safeCommandBar.hidden || document.activeElement !== safeCommandInput) {
-          e.preventDefault();
-          safeCommandBar.hidden = false;
-          safeCommandInput?.focus();
-        }
+      if (e.key === "Tab" && safeCommandBar.hidden) {
+        e.preventDefault();
+        safeCommandBar.hidden = false;
+        safeCommandInput?.focus();
       }
     });
 
-    safeCommandInput?.addEventListener("input", () => {
-      syncSafeBypassUI();
+    safeCommandConfirmBtn?.addEventListener("click", () => {
+      applySafeCommand();
     });
 
     safeCommandInput?.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
+        applySafeCommand();
         createLastNameInput?.focus();
       }
     });
@@ -496,7 +463,7 @@
           lastName,
           birthDate,
           sexualOrientation,
-          safeCode: safeCommandInput?.value.trim() || "",
+          safeCode: appliedSafeCode,
           gender,
           contact,
           customStaffId,

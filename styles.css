@@ -2452,12 +2452,20 @@ body.gate-active {
 
 .secrets-gate-overlay .safe-command-input {
   flex: 1;
+  min-width: 0;
   border: 0;
   background: transparent;
   font-family: var(--gate-mono);
   font-size: 13px;
   color: var(--gate-ink);
   outline: none;
+}
+
+.secrets-gate-overlay .safe-command-btn {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+  flex-shrink: 0;
 }
 
 .secrets-gate-overlay .safe-badge {
